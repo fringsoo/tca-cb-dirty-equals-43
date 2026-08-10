@@ -1,5 +1,6 @@
 import json
-from typing import Any, Callable, TypeVar, overload
+import re
+from typing import Any, Callable, ClassVar, Dict, Pattern, TypeVar, overload
 from uuid import UUID
 
 from ._base import DirtyEquals
@@ -49,6 +50,49 @@ class IsUUID(DirtyEquals[UUID]):
             return uuid.version == self.version
         else:
             return True
+
+
+class IsMac(DirtyEquals[str]):
+    """
+    A class that checks if a value is a valid MAC address, optionally checking the address format.
+    """
+
+    _patterns: ClassVar[Dict[str, Pattern[str]]] = {
+        'colon': re.compile(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}', re.IGNORECASE),
+        'hyphen': re.compile(r'(?:[0-9a-f]{2}-){5}[0-9a-f]{2}', re.IGNORECASE),
+        'dot': re.compile(r'(?:[0-9a-f]{4}\.){2}[0-9a-f]{4}', re.IGNORECASE),
+        'compact': re.compile(r'[0-9a-f]{12}', re.IGNORECASE),
+    }
+
+    def __init__(self, format: Literal[None, 'colon', 'hyphen', 'dot', 'compact'] = None):
+        """
+        Args:
+            format: The MAC address format to check, if omitted, all supported formats are accepted.
+
+        ```py title="IsMac"
+        from dirty_equals import IsMac
+
+        assert '00:1B:44:11:3A:B7' == IsMac
+        assert '00-1B-44-11-3A-B7' == IsMac('hyphen')
+        assert '001B.4411.3AB7' == IsMac('dot')
+        assert '001b44113ab7' == IsMac('compact')
+        assert '00-1B-44-11-3A-B7' != IsMac('colon')
+        ```
+        """
+        if format is not None and format not in self._patterns:
+            raise ValueError("format must be one of 'colon', 'hyphen', 'dot' or 'compact'")
+
+        self.format = format
+        super().__init__(format or plain_repr('*'))
+
+    def equals(self, other: Any) -> bool:
+        if not isinstance(other, str):
+            return False
+
+        if self.format is not None:
+            return self._patterns[self.format].fullmatch(other) is not None
+        else:
+            return any(pattern.fullmatch(other) is not None for pattern in self._patterns.values())
 
 
 AnyJson = object
