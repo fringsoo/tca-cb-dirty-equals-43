@@ -7,6 +7,7 @@ goal: Add an IsMac validator supporting common MAC address formats.
 planned_paths:
   - dirty_equals/__init__.py
   - dirty_equals/_other.py
+  - tests/test_other.py
 excluded_paths: []
 dependencies: []
-version: 1
+version: 2
