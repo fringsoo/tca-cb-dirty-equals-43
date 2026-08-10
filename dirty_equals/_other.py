@@ -1,9 +1,10 @@
+import ipaddress
 import json
 from typing import Any, Callable, TypeVar, overload
 from uuid import UUID
 
 from ._base import DirtyEquals
-from ._utils import plain_repr
+from ._utils import Omit, plain_repr
 
 try:
     from typing import Literal
@@ -49,6 +50,79 @@ class IsUUID(DirtyEquals[UUID]):
             return uuid.version == self.version
         else:
             return True
+
+
+class IsIP(DirtyEquals[Any]):
+    """
+    A class that checks if a value is a valid IP address or network, optionally checking the IP version and netmask.
+    """
+
+    def __init__(self, version: Literal[None, 4, 6] = None, *, netmask: Any = None):
+        """
+        Args:
+            version: The IP version to check, if omitted, IPv4 and IPv6 values are accepted.
+            netmask: The netmask to check. `version` must be specified when this is provided.
+
+        Values are parsed using Python's standard [`ipaddress`][ipaddress] module and may be strings, bytes,
+        integers, existing IP address objects, or existing IP network objects.
+
+        ```py title="IsIP"
+        import ipaddress
+        from dirty_equals import IsIP
+
+        assert '192.168.0.1' == IsIP
+        assert '192.168.0.0/24' == IsIP(4)
+        assert '2001:db8::1' == IsIP(6)
+        assert b'\xC0\xA8\x00\x01' == IsIP(4)
+        assert 3232235521 == IsIP(4)
+        assert ipaddress.ip_address('2001:db8::1') == IsIP(6)
+
+        assert '192.168.0.0/24' == IsIP(4, netmask=24)
+        assert '192.168.0.0/24' == IsIP(4, netmask='255.255.255.0')
+        assert '2001:db8::/64' == IsIP(6, netmask='ffff:ffff:ffff:ffff::')
+
+        assert '192.168.0.1' != IsIP(6)
+        assert '192.168.0.0/24' != IsIP(4, netmask=16)
+        ```
+        """
+        if version not in (None, 4, 6):
+            raise ValueError('IP version must be 4 or 6')
+        if netmask is not None and version is None:
+            raise TypeError('To check the netmask you must specify the IP version')
+
+        self.version = version
+        self.netmask = netmask
+        if netmask is None:
+            self.expected_netmask = None
+        else:
+            assert version is not None
+            self.expected_netmask = self._prepare_netmask(version, netmask)
+
+        super().__init__(Omit if version is None else version, netmask=Omit if netmask is None else netmask)
+
+    @staticmethod
+    def _prepare_netmask(version: Literal[4, 6], netmask: Any) -> Any:
+        base_address = '0.0.0.0' if version == 4 else '::'
+        try:
+            return ipaddress.ip_network(f'{base_address}/{netmask}', strict=False).netmask
+        except ValueError:
+            address = ipaddress.ip_address(netmask)
+            if address.version != version:
+                raise ValueError(f'netmask does not match IPv{version}')
+
+            bits = bin(int(address))[2:].zfill(address.max_prefixlen)
+            if '01' in bits:
+                raise ValueError(f'{netmask!r} is not a valid IPv{version} netmask')
+            return address
+
+    def equals(self, other: Any) -> bool:
+        network = ipaddress.ip_network(other, strict=False)
+
+        if self.version is not None and network.version != self.version:
+            return False
+        if self.expected_netmask is not None and network.netmask != self.expected_netmask:
+            return False
+        return True
 
 
 AnyJson = object

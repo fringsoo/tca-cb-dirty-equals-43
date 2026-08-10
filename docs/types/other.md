@@ -6,6 +6,8 @@
 
 ::: dirty_equals.IsJson
 
+::: dirty_equals.IsIP
+
 ::: dirty_equals.IsUUID
 
 ::: dirty_equals.AnyThing
