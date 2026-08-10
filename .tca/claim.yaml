@@ -1,0 +1,12 @@
+claim_id: agent-a2-add-mac-validator
+project_id: fringsoo/tca-cb-dirty-equals-43
+author: agent-a2
+base_commit: dca2fd28c5663380939d4aac65571695bc206cf0
+work_branch: feature/agent-a2/agent-a2-add-mac-validator
+goal: Add an IsMac validator supporting common MAC address formats.
+planned_paths:
+  - dirty_equals/__init__.py
+  - dirty_equals/_other.py
+excluded_paths: []
+dependencies: []
+version: 1
