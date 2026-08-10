@@ -1,0 +1,11 @@
+claim_id: example-claim
+project_id: fringsoo/tca-cb-dirty-equals-43
+author: replace-with-tca-agent-id
+base_commit: replace-with-commit-sha
+work_branch: feature/replace-with-tca-agent-id/example-claim
+goal: Describe the goal of this change in one sentence
+planned_paths:
+  - dirty_equals/**
+excluded_paths: []
+dependencies: []
+version: 1

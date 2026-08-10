@@ -21,3 +21,4 @@ yarn-error.log*
 /.mypy_cache/
 /scratch/
 /site/
+/.env
